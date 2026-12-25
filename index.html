@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zero-Upload JSON / YAML / CSV Converter — FreeOpenSourceTools.com</title>
+<meta name="description" content="Convert between JSON, YAML and CSV entirely in your browser. Nothing is uploaded: your data never leaves your device.">
+<style>
+:root{--navy:#0F2A44;--teal:#0E7490;--teal-dark:#0a5a70;--bg:#f4f7fa;--card:#ffffff;--text:#1c2b3a;--muted:#52657a;--border:#c9d6e2;--error-bg:#fdf0ef;--error:#8f1d14;--ok-bg:#eef7f4;--radius:10px}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+header{background:var(--navy);color:#fff;padding:2rem 1rem 1.6rem}
+.wrap{max-width:1080px;margin:0 auto;padding:0 1rem}
+header .wrap{padding:0}
+h1{margin:0 0 .4rem;font-size:clamp(1.5rem,4vw,2.2rem);line-height:1.2}
+header p{margin:.25rem 0;max-width:46rem;color:#d7e6f2}
+.badge{display:inline-block;background:var(--teal);color:#fff;border-radius:999px;padding:.2rem .8rem;font-weight:600;font-size:.9rem;margin-top:.6rem}
+main{padding:1.4rem 0 2rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:1.1rem;margin-bottom:1.2rem;box-shadow:0 1px 3px rgba(15,42,68,.07)}
+.controls{display:flex;flex-wrap:wrap;gap:.8rem 1.2rem;align-items:end;margin-bottom:1rem}
+.field{display:flex;flex-direction:column;gap:.25rem}
+label{font-weight:600;font-size:.92rem}
+select,input[type="file"]{font:inherit;padding:.45rem .6rem;border:1px solid var(--border);border-radius:8px;background:#fff;color:var(--text);max-width:100%}
+.check{display:flex;align-items:center;gap:.45rem;font-weight:600;font-size:.92rem;padding-bottom:.5rem}
+.check input{width:1.1rem;height:1.1rem;accent-color:var(--teal)}
+.panes{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media(max-width:760px){.panes{grid-template-columns:1fr}}
+textarea{width:100%;min-height:300px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9rem;line-height:1.45;padding:.7rem;border:1px solid var(--border);border-radius:8px;background:#fbfdff;color:var(--text);resize:vertical}
+textarea[readonly]{background:#f4f8fb}
+.counts{font-size:.85rem;color:var(--muted);margin-top:.3rem}
+.btnrow{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:.9rem}
+button{font:inherit;font-weight:600;border:1px solid var(--teal);background:#fff;color:var(--teal-dark);border-radius:8px;padding:.5rem 1rem;cursor:pointer}
+button:hover{background:#e6f3f7}
+button.primary{background:var(--teal);color:#fff}
+button.primary:hover{background:var(--teal-dark)}
+:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+#error{display:none;background:var(--error-bg);border:1px solid #e5b3ad;color:var(--error);border-radius:8px;padding:.7rem .9rem;margin-top:1rem;white-space:pre-wrap}
+#notes{display:none;background:var(--ok-bg);border:1px solid #b9dccd;color:#14532d;border-radius:8px;padding:.7rem .9rem;margin-top:1rem;white-space:pre-wrap}
+h2{color:var(--navy);margin:.2rem 0 .7rem;font-size:1.3rem}
+h3{color:var(--navy);margin:1rem 0 .4rem;font-size:1.05rem}
+p,li{max-width:70rem}
+code{background:#eaf1f7;border-radius:4px;padding:.05rem .3rem;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+#embed-code{min-height:110px}
+footer{background:var(--navy);color:#d7e6f2;padding:1.4rem 1rem;font-size:.92rem}
+footer a{color:#9fd8ea}
+a{color:var(--teal-dark)}
+.sample-label{align-self:center;font-weight:600;font-size:.92rem}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Zero-Upload JSON / YAML / CSV Converter</h1>
+    <p>Convert between JSON, YAML and CSV — pretty-print or minify JSON, turn config files into spreadsheets and back, and check data before it goes anywhere near a server.</p>
+    <span class="badge">🔒 100% in your browser, nothing is uploaded</span>
+    <p>Your data is processed locally on your device. This page makes no network requests, so it even works offline once loaded.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card" aria-labelledby="tool-heading">
+    <h2 id="tool-heading">Convert</h2>
+    <div class="controls">
+      <div class="field">
+        <label for="input-format">Input format</label>
+        <select id="input-format">
+          <option value="auto" selected>Auto-detect</option>
+          <option value="json">JSON</option>
+          <option value="yaml">YAML</option>
+          <option value="csv">CSV</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="output-format">Output format</label>
+        <select id="output-format">
+          <option value="json-pretty" selected>JSON (pretty)</option>
+          <option value="json-min">JSON (minified)</option>
+          <option value="yaml">YAML</option>
+          <option value="csv">CSV</option>
+        </select>
+      </div>
+      <label class="check" for="csv-header">
+        <input type="checkbox" id="csv-header" checked>
+        CSV first row is a header
+      </label>
+      <div class="field">
+        <label for="file-input">…or load a local file (stays on your device)</label>
+        <input type="file" id="file-input" accept=".json,.yaml,.yml,.csv,.tsv,.txt">
+      </div>
+    </div>
+
+    <div class="btnrow" role="group" aria-label="Sample data">
+      <span class="sample-label">Try a sample:</span>
+      <button type="button" data-sample="json">JSON sample</button>
+      <button type="button" data-sample="yaml">YAML sample</button>
+      <button type="button" data-sample="csv">CSV sample</button>
+    </div>
+
+    <div class="panes" style="margin-top:1rem">
+      <div>
+        <label for="input-text">Input</label>
+        <textarea id="input-text" spellcheck="false" placeholder="Paste JSON, YAML or CSV here…"></textarea>
+        <div class="counts" id="input-counts">0 characters · 0 lines</div>
+      </div>
+      <div>
+        <label for="output-text">Output</label>
+        <textarea id="output-text" readonly spellcheck="false" placeholder="Converted output appears here…"></textarea>
+        <div class="counts" id="output-counts">0 characters · 0 lines</div>
+      </div>
+    </div>
+
+    <div class="btnrow">
+      <button type="button" class="primary" id="convert-btn">Convert</button>
+      <button type="button" id="swap-btn">⇄ Swap input / output</button>
+      <button type="button" id="copy-btn">Copy output</button>
+      <button type="button" id="download-btn">Download output</button>
+      <button type="button" id="clear-btn">Clear</button>
+    </div>
+
+    <div id="error" role="alert"></div>
+    <div id="notes" role="status"></div>
+  </section>
+
+  <section class="card" aria-labelledby="guide-heading">
+    <h2 id="guide-heading">How to use</h2>
+    <ol>
+      <li>Paste your data into the <strong>Input</strong> box, load a local file, or press one of the sample buttons. Files are read on your device only — nothing is uploaded.</li>
+      <li>Choose the input format, or leave <strong>Auto-detect</strong> on. Choose the output format you want.</li>
+      <li>If your CSV has a header row, keep “CSV first row is a header” ticked so rows become objects with named fields; untick it to get arrays of arrays instead.</li>
+      <li>Press <strong>Convert</strong> (conversion also runs automatically as you type or change options), then <strong>Copy</strong> or <strong>Download</strong> the result. The download gets the right extension and type for the chosen format.</li>
+      <li>Use <strong>Swap</strong> to feed the output back in as the new input, for example to check a round trip.</li>
+    </ol>
+
+    <h3>How auto-detect works</h3>
+    <ul>
+      <li>Text starting with <code>{</code> or <code>[</code> is treated as <strong>JSON</strong>.</li>
+      <li>Text whose first meaningful line starts with <code>- </code> or looks like <code>key: value</code> is treated as <strong>YAML</strong>.</li>
+      <li>Otherwise, if the first line contains commas, semicolons or tabs, it is treated as <strong>CSV</strong>, and the most frequent of those three characters (outside quotes) is used as the delimiter.</li>
+      <li>If none of those match, you will see an error asking you to pick the format manually — the tool never guesses silently.</li>
+    </ul>
+
+    <h3>CSV support</h3>
+    <p>The CSV parser handles quoted fields, commas and line breaks inside quotes, and escaped double quotes (<code>""</code>). The delimiter (comma, semicolon or tab) is detected automatically. A byte-order mark at the start of a file is ignored, blank lines are skipped, and rows wider than the header keep their extra fields under generated <code>column_N</code> names rather than dropping them. When writing CSV, fields are quoted whenever they contain the delimiter, a quote or a line break. CSV can only represent flat rows, so if your JSON/YAML is an array of objects whose values are themselves objects or arrays, those nested values are flattened one level into the cell as compact JSON text, and the tool tells you when it has done this. A single object becomes a one-row CSV. A lone value (a number, a string) cannot be CSV and produces a clear error instead.</p>
+
+    <h3>YAML support — and its honest limits</h3>
+    <p>This tool includes a small, dependency-free YAML parser for the subset most config files use:</p>
+    <ul>
+      <li>nested mappings by indentation, lists (<code>- item</code>), and lists of mappings;</li>
+      <li>scalars: plain and quoted strings, numbers, <code>true</code>/<code>false</code>, <code>null</code>/<code>~</code>;</li>
+      <li>comments (<code># …</code>) and blank lines.</li>
+    </ul>
+    <p>Not supported — these produce a clear “not supported” error rather than wrong output: anchors and aliases (<code>&amp;name</code>, <code>*name</code>), merge keys (<code>&lt;&lt;:</code>), block scalars (<code>|</code> and <code>&gt;</code>), custom tags (<code>!!str</code>), multiple documents, and tab indentation. If your file uses those features, convert it with a full YAML library first. When writing YAML, strings are quoted automatically whenever they could be misread (for example <code>"true"</code>, <code>"0123"</code>, or text containing <code>:</code> or <code>#</code>).</p>
+  </section>
+
+  <section class="card" aria-labelledby="faq-heading">
+    <h2 id="faq-heading">Frequently asked questions</h2>
+
+    <h3>Is my data really not uploaded?</h3>
+    <p>Yes. All parsing and conversion happens in JavaScript running in your browser tab. This page loads no external scripts, fonts or images and sends nothing over the network, so you can disconnect from the internet and it will keep working. That makes it safe for config files, exports and anything else you would rather not paste into a random website.</p>
+
+    <h3>Why did my YAML file give a “not supported” error?</h3>
+    <p>Your file probably uses an advanced YAML feature such as an anchor (<code>&amp;defaults</code>), an alias (<code>*defaults</code>), a merge key, a multi-line block scalar (<code>|</code> or <code>&gt;</code>) or a custom tag. Rather than silently producing wrong output, the tool stops and names the feature. Expand those constructs with a full YAML tool, or paste the expanded version here.</p>
+
+    <h3>What happens to nested JSON when I convert to CSV?</h3>
+    <p>CSV is a flat format, so nested objects and arrays inside a row are written into their cell as compact JSON text (for example <code>{"city":"Leeds"}</code>), and the tool shows a note telling you this happened. Top-level shapes that have no row structure at all — such as a single number — produce an error explaining why.</p>
+
+    <h3>How does the CSV header option change the result?</h3>
+    <p>With the header option ticked, the first row supplies field names and each following row becomes an object such as <code>{"name":"Ada","age":"36"}</code>. Unticked, every row (including the first) becomes an array, giving an array of arrays. Note that CSV values are always text, so numbers and booleans stay strings when converting from CSV.</p>
+
+    <h3>Why are my CSV numbers quoted strings in JSON?</h3>
+    <p>CSV has no types: every cell is text, and guessing types can corrupt data (leading zeros in postcodes or account numbers, for example). The tool therefore keeps CSV values as strings. JSON and YAML inputs keep their real types, and YAML output quotes strings that merely look like numbers or booleans so they stay strings.</p>
+
+    <h3>Can I embed this tool on my own site?</h3>
+    <p>Yes — use the embed snippet below. The tool is released under the MIT licence, so you may also copy and adapt the code; keeping the credit link is appreciated.</p>
+  </section>
+
+  <section class="card" aria-labelledby="embed-heading">
+    <h2 id="embed-heading">Embed this tool</h2>
+    <p>Add this converter to your own page with the snippet below:</p>
+    <label for="embed-code">Embed code</label>
+    <textarea id="embed-code" readonly spellcheck="false"></textarea>
+    <div class="btnrow">
+      <button type="button" id="copy-embed-btn">Copy embed code</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>Zero-Upload JSON / YAML / CSV Converter — released under the <strong>MIT licence</strong>. Free to use, copy and adapt.</p>
+    <p>More free, open-source tools at <a href="https://freeopensourcetools.com/">FreeOpenSourceTools.com</a> · <a href="https://freeopensourcetools.com/json-yaml-csv-converter/">This tool’s page</a></p>
+  </div>
+</footer>
+
+<script>
+'use strict';
+
+/* ================= Pure conversion logic (no DOM) ================= */
+
+var ToolCore = (function () {
+
+  /* ---------- helpers ---------- */
+  function isPlainObject(v) {
+    return v !== null && typeof v === 'object' && !Array.isArray(v);
+  }
+  function typeName(v) {
+    if (v === null) return 'null';
+    if (Array.isArray(v)) return 'an array';
+    return 'a ' + typeof v;
+  }
+
+  /* ---------- JSON ---------- */
+  function parseJSON(text) {
+    var trimmed = String(text).trim();
+    if (!trimmed) throw new Error('Input is empty. Paste some JSON first.');
+    try {
+      return JSON.parse(trimmed);
+    } catch (e) {
+      throw new Error('Invalid JSON: ' + e.message + '. Check for trailing commas, single quotes, or unquoted keys.');
+    }
+  }
+
+  /* ---------- CSV ---------- */
+  function detectDelimiter(text) {
+    // Count candidate delimiters on the first non-empty line, outside quotes.
+    var lines = String(text).split(/\r\n|\r|\n/);
+    var first = '';
+    for (var i = 0; i < lines.length; i++) {
+      if (lines[i].trim() !== '') { first = lines[i]; break; }
+    }
+    var candidates = [',', ';', '\t'];
+    var counts = { ',': 0, ';': 0, '\t': 0 };
+    var inQuotes = false;
+    for (var j = 0; j < first.length; j++) {
+      var ch = first[j];
+      if (ch === '"') {
+        if (inQuotes && first[j + 1] === '"') { j++; }
+        else inQuotes = !inQuotes;
+      } else if (!inQuotes && counts.hasOwnProperty(ch)) {
+        counts[ch]++;
+      }
+    }
+    var best = ',', bestCount = 0;
+    candidates.forEach(function (c) {
+      if (counts[c] > bestCount) { best = c; bestCount = counts[c]; }
+    });
+    return best;
+  }
+
+  function parseCSVRows(text, delimiter) {
+    var rows = [], row = [], field = '', inQuotes = false, i, ch;
+    var src = String(text).replace(/^\uFEFF/, '');
+    for (i = 0; i < src.length; i++) {
+      ch = src[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (src[i + 1] === '"') { field += '"'; i++; }
+          else inQuotes = false;
+        } else {
+          field += ch;
+        }
+      } else if (ch === '"' && field === '') {
+        inQuotes = true;
+      } else if (ch === delimiter) {
+        row.push(field); field = '';
+      } else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && src[i + 1] === '\n') i++;
+        row.push(field); field = '';
+        rows.push(row); row = [];
+      } else {
+        field += ch;
+      }
+    }
+    if (inQuotes) {
+      throw new Error('Invalid CSV: a quoted field is never closed. Check for a missing closing double quote.');
+    }
+    if (field !== '' || row.length > 0) { row.push(field); rows.push(row); }
+    // Drop fully-empty trailing rows (e.g. from a final newline).
+    while (rows.length && rows[rows.length - 1].length === 1 && rows[rows.length - 1][0] === '') {
+      rows.pop();
+    }
+    return rows;
+  }
+
+  function parseCSV(text, options) {
+    var opts = options || {};
+    var header = opts.header !== false;
+    if (!String(text).trim()) throw new Error('Input is empty. Paste some CSV first.');
+    var delimiter = opts.delimiter || detectDelimiter(text);
+    var rows = parseCSVRows(text, delimiter).filter(function (r) {
+      return !(r.length === 1 && r[0] === '');
+    });
+    if (!rows.length) throw new Error('No CSV rows found in the input.');
+    if (!header) return rows;
+    var headers = rows[0].map(function (h, idx) {
+      var name = h.trim() === '' ? 'column_' + (idx + 1) : h;
+      return name;
+    });
+    // Rows wider than the header keep their extra fields under
+    // generated names, so no data is silently dropped.
+    var widest = rows.reduce(function (m, r) { return Math.max(m, r.length); }, headers.length);
+    while (headers.length < widest) headers.push('column_' + (headers.length + 1));
+    // De-duplicate repeated header names so no column is silently lost.
+    // A null-prototype map keeps headers like "__proto__" or
+    // "constructor" from colliding with Object.prototype members.
+    var seen = Object.create(null);
+    headers = headers.map(function (h) {
+      if (!seen[h]) { seen[h] = 1; return h; }
+      seen[h]++;
+      return h + '_' + seen[h];
+    });
+    return rows.slice(1).map(function (r) {
+      var obj = Object.create(null);
+      headers.forEach(function (h, idx) {
+        obj[h] = idx < r.length ? r[idx] : '';
+      });
+      return obj;
+    });
+  }
+
+  function csvCell(value, notes) {
+    if (value === null || value === undefined) return '';
+    if (typeof value === 'object') {
+      notes.flattened = true;
+      return JSON.stringify(value);
+    }
+    return String(value);
+  }
+
+  function quoteCSVField(s, delimiter) {
+    if (s.indexOf(delimiter) !== -1 || s.indexOf('"') !== -1 ||
+        s.indexOf('\n') !== -1 || s.indexOf('\r') !== -1) {
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+    return s;
+  }
+
+  // Returns { text, notes: [..] }
+  function emitCSV(value, options) {
+    var opts = options || {};
+    var delimiter = opts.delimiter || ',';
+    var notes = { flattened: false };
+    var rows;
+
+    if (isPlainObject(value)) {
+      rows = [value];
+      notes.wrapped = true;
+    } else if (Array.isArray(value)) {
+      if (value.length === 0) {
+        throw new Error('Cannot write CSV: the data is an empty array, so there are no rows or columns to write.');
+      }
+      rows = value;
+    } else {
+      throw new Error('Cannot write CSV: the data is ' + typeName(value) +
+        ', but CSV needs rows — an array of objects, an array of arrays, or a single object.');
+    }
+
+    var allObjects = rows.every(isPlainObject);
+    var allArrays = rows.every(Array.isArray);
+    var lines = [];
+
+    if (allObjects) {
+      var keys = [];
+      rows.forEach(function (r) {
+        Object.keys(r).forEach(function (k) {
+          if (keys.indexOf(k) === -1) keys.push(k);
+        });
+      });
+      if (!keys.length) {
+        throw new Error('Cannot write CSV: the objects have no fields, so there are no columns to write.');
+      }
+      lines.push(keys.map(function (k) { return quoteCSVField(k, delimiter); }).join(delimiter));
+      rows.forEach(function (r) {
+        lines.push(keys.map(function (k) {
+          return quoteCSVField(csvCell(r[k], notes), delimiter);
+        }).join(delimiter));
+      });
+    } else if (allArrays) {
+      rows.forEach(function (r) {
+        lines.push(r.map(function (c) {
+          return quoteCSVField(csvCell(c, notes), delimiter);
+        }).join(delimiter));
+      });
+    } else if (rows.every(function (r) { return !isPlainObject(r) && !Array.isArray(r); })) {
+      // Flat array of scalars -> single column.
+      lines.push('value');
+      rows.forEach(function (r) {
+        lines.push(quoteCSVField(csvCell(r, notes), delimiter));
+      });
+      notes.singleColumn = true;
+    } else {
+      throw new Error('Cannot write CSV: the array mixes objects, arrays and plain values, so there is no consistent set of columns. Convert to JSON or YAML instead, or make every row the same shape.');
+    }
+
+    var messages = [];
+    if (notes.wrapped) messages.push('Note: a single object was written as a one-row CSV.');
+    if (notes.singleColumn) messages.push('Note: a flat list of values was written as a single "value" column.');
+    if (notes.flattened) messages.push('Note: nested objects/arrays were flattened one level into their cells as compact JSON text, because CSV cells can only hold flat values.');
+    return { text: lines.join('\n') + '\n', notes: messages };
+  }
+
+  /* ---------- YAML: scalar handling ---------- */
+  var YAML_NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+  var YAML_HEX = /^0x[0-9a-fA-F]+$/;
+
+  function parseYAMLScalar(raw, lineNo) {
+    var s = raw.trim();
+    if (s === '') return null;
+    var first = s[0];
+    if (first === '&' || first === '*') {
+      throw new Error('YAML anchors and aliases ("' + s.split(/\s/)[0] + '") are not supported by this tool (line ' + lineNo + '). Expand them with a full YAML tool first, then paste the result.');
+    }
+    if (first === '!') {
+      throw new Error('YAML tags ("' + s.split(/\s/)[0] + '") are not supported by this tool (line ' + lineNo + '). Remove the tag or convert with a full YAML tool first.');
+    }
+    if (first === '|' || first === '>') {
+      throw new Error('YAML block scalars ("' + first + '") are not supported by this tool (line ' + lineNo + '). Replace the block with a quoted string, or convert with a full YAML tool first.');
+    }
+    if (first === '[' || first === '{') {
+      // Flow collections: accept only if they are also valid JSON.
+      try { return JSON.parse(s); } catch (e) {
+        throw new Error('YAML flow collections like "' + s + '" are not supported unless they are valid JSON (line ' + lineNo + '). Rewrite in block style (one entry per line, indented).');
+      }
+    }
+    if (first === '"') {
+      try { return JSON.parse(s); } catch (e) {
+        throw new Error('Invalid double-quoted YAML string on line ' + lineNo + ': ' + s);
+      }
+    }
+    if (first === "'") {
+      if (s.length < 2 || s[s.length - 1] !== "'") {
+        throw new Error('Unterminated single-quoted YAML string on line ' + lineNo + ': ' + s);
+      }
+      return s.slice(1, -1).replace(/''/g, "'");
+    }
+    // Plain scalar: an anchor/alias/tag after the value is also unsupported.
+    var anchorMatch = s.match(/\s([&*!]\S+)\s*$/);
+    if (anchorMatch && /^(null|~|true|false)$/i.test(s.split(/\s/)[0]) === false && s.indexOf(' ') !== -1 && /^[&*!]/.test(anchorMatch[1])) {
+      // Only flag clear anchor syntax at the end, e.g. "value &name".
+      throw new Error('YAML anchors, aliases and tags ("' + anchorMatch[1] + '") are not supported by this tool (line ' + lineNo + '). Expand them with a full YAML tool first.');
+    }
+    var lower = s.toLowerCase();
+    if (lower === 'null' || s === '~') return null;
+    if (lower === 'true') return true;
+    if (lower === 'false') return false;
+    if (YAML_HEX.test(s)) return parseInt(s, 16);
+    if (YAML_NUMBER.test(s) && !/^0\d+$/.test(s)) return Number(s);
+    return s;
+  }
+
+  function stripYAMLComment(line) {
+    var inSingle = false, inDouble = false;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line[i];
+      if (inDouble) {
+        if (ch === '\\') i++;
+        else if (ch === '"') inDouble = false;
+      } else if (inSingle) {
+        if (ch === "'") inSingle = false;
+      } else if (ch === '"') inDouble = true;
+      else if (ch === "'") inSingle = true;
+      else if (ch === '#' && (i === 0 || line[i - 1] === ' ' || line[i - 1] === '\t')) {
+        return line.slice(0, i).replace(/\s+$/, '');
+      }
+    }
+    return line.replace(/\s+$/, '');
+  }
+
+  // Split "key: value" / "key:" — returns {key, rest} or null.
+  function splitYAMLMapping(content) {
+    var inSingle = false, inDouble = false;
+    for (var i = 0; i < content.length; i++) {
+      var ch = content[i];
+      if (inDouble) {
+        if (ch === '\\') i++;
+        else if (ch === '"') inDouble = false;
+      } else if (inSingle) {
+        if (ch === "'") inSingle = false;
+      } else if (ch === '"') inDouble = true;
+      else if (ch === "'") inSingle = true;
+      else if (ch === ':' && (i === content.length - 1 || content[i + 1] === ' ')) {
+        var key = content.slice(0, i).trim();
+        if (key === '') return null;
+        return { key: key, rest: content.slice(i + 1).trim() };
+      }
+    }
+    return null;
+  }
+
+  function parseYAMLKey(rawKey, lineNo) {
+    if (rawKey === '<<') {
+      throw new Error('YAML merge keys ("<<:") are not supported by this tool (line ' + lineNo + '). Expand the merged mapping with a full YAML tool first.');
+    }
+    var key = parseYAMLScalar(rawKey, lineNo);
+    return String(key);
+  }
+
+  function parseYAML(text) {
+    if (!String(text).trim()) throw new Error('Input is empty. Paste some YAML first.');
+    var rawLines = String(text).split(/\r\n|\r|\n/);
+    var lines = [];
+    rawLines.forEach(function (raw, idx) {
+      var lineNo = idx + 1;
+      if (/^\t/.test(raw) || /^ +\t/.test(raw)) {
+        throw new Error('YAML indentation with tab characters is not supported (line ' + lineNo + '). Replace tabs with spaces.');
+      }
+      var noComment = stripYAMLComment(raw);
+      if (noComment.trim() === '') return;
+      var trimmed = noComment.trim();
+      if (trimmed === '---' || trimmed === '...') {
+        if (lines.length && trimmed === '---') {
+          throw new Error('Multiple YAML documents ("---") are not supported by this tool (line ' + lineNo + '). Convert one document at a time.');
+        }
+        return;
+      }
+      var indent = noComment.length - noComment.replace(/^ +/, '').length;
+      lines.push({ indent: indent, content: noComment.slice(indent), lineNo: lineNo });
+    });
+    if (!lines.length) throw new Error('No YAML content found in the input (only comments or blank lines).');
+
+    var pos = 0;
+
+    function peek() { return pos < lines.length ? lines[pos] : null; }
+
+    function parseBlock(minIndent) {
+      var line = peek();
+      if (!line || line.indent < minIndent) return null;
+      if (line.content === '-' || line.content.indexOf('- ') === 0) {
+        return parseList(line.indent);
+      }
+      if (splitYAMLMapping(line.content)) {
+        return parseMapping(line.indent);
+      }
+      // Lone scalar document / value.
+      pos++;
+      return parseYAMLScalar(line.content, line.lineNo);
+    }
+
+    function parseMapping(indent) {
+      // Null prototype so a "__proto__" key is kept as data.
+      var obj = Object.create(null);
+      while (true) {
+        var line = peek();
+        if (!line || line.indent !== indent) break;
+        var split = splitYAMLMapping(line.content);
+        if (!split) break;
+        var key = parseYAMLKey(split.key, line.lineNo);
+        if (Object.prototype.hasOwnProperty.call(obj, key)) {
+          throw new Error('Duplicate YAML key "' + key + '" on line ' + line.lineNo + '. Each key may appear only once per mapping — remove or rename one of them.');
+        }
+        pos++;
+        if (split.rest !== '') {
+          obj[key] = parseYAMLScalar(split.rest, line.lineNo);
+        } else {
+          var next = peek();
+          if (next && next.indent > indent) {
+            obj[key] = parseBlock(next.indent);
+          } else if (next && next.indent === indent &&
+                     (next.content === '-' || next.content.indexOf('- ') === 0)) {
+            // Sequences may sit at the same indentation as their key.
+            obj[key] = parseList(indent);
+          } else {
+            obj[key] = null;
+          }
+        }
+      }
+      return obj;
+    }
+
+    function parseList(indent) {
+      var arr = [];
+      while (true) {
+        var line = peek();
+        if (!line || line.indent !== indent) break;
+        if (!(line.content === '-' || line.content.indexOf('- ') === 0)) break;
+        var rest = line.content === '-' ? '' : line.content.slice(2);
+        if (rest.trim() === '') {
+          pos++;
+          var next = peek();
+          if (next && next.indent > indent) arr.push(parseBlock(next.indent));
+          else arr.push(null);
+        } else if (splitYAMLMapping(rest) || rest === '-' || rest.indexOf('- ') === 0) {
+          // "- key: value" or "- - item": rewrite as a virtual line
+          // indented past the dash, then parse that block.
+          lines[pos] = { indent: indent + 2, content: rest, lineNo: line.lineNo };
+          arr.push(parseBlock(indent + 2));
+        } else {
+          pos++;
+          arr.push(parseYAMLScalar(rest, line.lineNo));
+        }
+      }
+      return arr;
+    }
+
+    var result = parseBlock(lines[0].indent);
+    if (pos < lines.length) {
+      var stray = lines[pos];
+      throw new Error('Could not parse YAML line ' + stray.lineNo + ' ("' + stray.content + '"). Check the indentation — entries at the same level must line up exactly.');
+    }
+    return result;
+  }
+
+  /* ---------- YAML emitter ---------- */
+  function yamlNeedsQuoting(s) {
+    if (s === '') return true;
+    if (/^\s|\s$/.test(s)) return true;
+    if (/[\n\r\t]/.test(s)) return true;
+    var lower = s.toLowerCase();
+    if (lower === 'null' || lower === 'true' || lower === 'false' ||
+        lower === 'yes' || lower === 'no' || lower === 'on' || lower === 'off' ||
+        s === '~') return true;
+    if (YAML_NUMBER.test(s) || YAML_HEX.test(s) || /^0\d+$/.test(s)) return true;
+    if (/[:#]/.test(s)) return true;
+    if (/^[-?:,\[\]{}#&*!|>'"%@`]/.test(s)) return true;
+    if (/\s[-?:]$/.test(s)) return true;
+    return false;
+  }
+
+  function yamlScalar(value) {
+    if (value === null || value === undefined) return 'null';
+    if (typeof value === 'boolean') return value ? 'true' : 'false';
+    if (typeof value === 'number') {
+      if (!isFinite(value)) throw new Error('Cannot write YAML: the value ' + value + ' has no YAML representation here.');
+      return String(value);
+    }
+    var s = String(value);
+    if (!yamlNeedsQuoting(s)) return s;
+    if (/[\n\r\t\x00-\x08\x0b\x0c\x0e-\x1f]/.test(s)) return JSON.stringify(s);
+    return "'" + s.replace(/'/g, "''") + "'";
+  }
+
+  function emitYAMLLines(value, indent) {
+    var pad = '';
+    for (var i = 0; i < indent; i++) pad += ' ';
+    var lines = [];
+    if (Array.isArray(value)) {
+      if (!value.length) return [pad + '[]'];
+      value.forEach(function (item) {
+        if (isPlainObject(item) && Object.keys(item).length) {
+          var sub = emitYAMLLines(item, indent + 2);
+          sub[0] = pad + '- ' + sub[0].slice(indent + 2);
+          lines = lines.concat(sub);
+        } else if (Array.isArray(item) && item.length) {
+          var subArr = emitYAMLLines(item, indent + 2);
+          subArr[0] = pad + '- ' + subArr[0].slice(indent + 2);
+          lines = lines.concat(subArr);
+        } else if (isPlainObject(item)) {
+          lines.push(pad + '- {}');
+        } else if (Array.isArray(item)) {
+          lines.push(pad + '- []');
+        } else {
+          lines.push(pad + '- ' + yamlScalar(item));
+        }
+      });
+      return lines;
+    }
+    if (isPlainObject(value)) {
+      var keys = Object.keys(value);
+      if (!keys.length) return [pad + '{}'];
+      keys.forEach(function (k) {
+        var v = value[k];
+        var keyText = yamlScalar(k);
+        if (isPlainObject(v) && Object.keys(v).length) {
+          lines.push(pad + keyText + ':');
+          lines = lines.concat(emitYAMLLines(v, indent + 2));
+        } else if (Array.isArray(v) && v.length) {
+          lines.push(pad + keyText + ':');
+          lines = lines.concat(emitYAMLLines(v, indent + 2));
+        } else if (isPlainObject(v)) {
+          lines.push(pad + keyText + ': {}');
+        } else if (Array.isArray(v)) {
+          lines.push(pad + keyText + ': []');
+        } else {
+          lines.push(pad + keyText + ': ' + yamlScalar(v));
+        }
+      });
+      return lines;
+    }
+    return [pad + yamlScalar(value)];
+  }
+
+  function emitYAML(value) {
+    return emitYAMLLines(value, 0).join('\n') + '\n';
+  }
+
+  /* ---------- detect + convert ---------- */
+  function detectFormat(text) {
+    var trimmed = String(text).trim();
+    if (!trimmed) throw new Error('Input is empty. Paste some JSON, YAML or CSV first.');
+    var first = trimmed[0];
+    if (first === '{' || first === '[') return 'json';
+    var rawLines = trimmed.split(/\r\n|\r|\n/);
+    for (var i = 0; i < rawLines.length; i++) {
+      var line = rawLines[i].trim();
+      if (line === '' || line[0] === '#') continue;
+      if (line === '---') continue;
+      if (line === '-' || line.indexOf('- ') === 0) return 'yaml';
+      if (splitYAMLMapping(line)) return 'yaml';
+      break;
+    }
+    if (/[,\t;]/.test(rawLines[0])) return 'csv';
+    throw new Error('Could not auto-detect the input format. It does not look like JSON (starting with { or [), YAML (key: value or - item), or CSV (comma/semicolon/tab separated). Choose the input format manually and try again.');
+  }
+
+  var OUTPUT_META = {
+    'json-pretty': { ext: 'json', mime: 'application/json' },
+    'json-min': { ext: 'json', mime: 'application/json' },
+    'yaml': { ext: 'yaml', mime: 'application/yaml' },
+    'csv': { ext: 'csv', mime: 'text/csv' }
+  };
+
+  // options: { csvHeader: bool }
+  // Returns { text, inputFormat, notes: [..] }
+  function convert(text, inputFormat, outputFormat, options) {
+    var opts = options || {};
+    var inFmt = (!inputFormat || inputFormat === 'auto') ? detectFormat(text) : inputFormat;
+    var data;
+    if (inFmt === 'json') data = parseJSON(text);
+    else if (inFmt === 'yaml') data = parseYAML(text);
+    else if (inFmt === 'csv') data = parseCSV(text, { header: opts.csvHeader !== false });
+    else throw new Error('Unknown input format: ' + inFmt);
+
+    var notes = [];
+    var out;
+    if (outputFormat === 'json-pretty') out = JSON.stringify(data, null, 2) + '\n';
+    else if (outputFormat === 'json-min') out = JSON.stringify(data) + '\n';
+    else if (outputFormat === 'yaml') out = emitYAML(data);
+    else if (outputFormat === 'csv') {
+      var csv = emitCSV(data);
+      out = csv.text;
+      notes = csv.notes;
+    } else {
+      throw new Error('Unknown output format: ' + outputFormat);
+    }
+    return { text: out, inputFormat: inFmt, notes: notes };
+  }
+
+  return {
+    parseJSON: parseJSON,
+    detectDelimiter: detectDelimiter,
+    parseCSV: parseCSV,
+    emitCSV: emitCSV,
+    parseYAML: parseYAML,
+    emitYAML: emitYAML,
+    detectFormat: detectFormat,
+    convert: convert,
+    OUTPUT_META: OUTPUT_META
+  };
+})();
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = ToolCore;
+}
+
+/* ================= Browser UI ================= */
+if (typeof document !== 'undefined') {
+  (function () {
+    var inputText = document.getElementById('input-text');
+    var outputText = document.getElementById('output-text');
+    var inputFormat = document.getElementById('input-format');
+    var outputFormat = document.getElementById('output-format');
+    var csvHeader = document.getElementById('csv-header');
+    var errorBox = document.getElementById('error');
+    var notesBox = document.getElementById('notes');
+    var inputCounts = document.getElementById('input-counts');
+    var outputCounts = document.getElementById('output-counts');
+
+    var SAMPLES = {
+      json: '{\n  "name": "Ada Lovelace",\n  "role": "programmer",\n  "skills": ["maths", "poetry"],\n  "address": { "city": "London", "postcode": "SW1A 1AA" },\n  "active": true\n}\n',
+      yaml: '# Team config\nteam: Example\nmembers:\n  - name: Ada\n    role: lead\n  - name: Grace\n    role: engineer\nsettings:\n  retries: 3\n  debug: false\n',
+      csv: 'name,city,note\nAda,London,"First programmer, arguably"\nGrace,"New York","Said ""ship it"" often"\n'
+    };
+
+    function counts(el, text) {
+      var lines = text === '' ? 0 : text.replace(/\n$/, '').split('\n').length;
+      el.textContent = text.length + ' characters · ' + lines + (lines === 1 ? ' line' : ' lines');
+    }
+
+    function showError(message) {
+      errorBox.textContent = message;
+      errorBox.style.display = 'block';
+    }
+    function clearMessages() {
+      errorBox.textContent = '';
+      errorBox.style.display = 'none';
+      notesBox.textContent = '';
+      notesBox.style.display = 'none';
+    }
+
+    function runConvert() {
+      clearMessages();
+      counts(inputCounts, inputText.value);
+      if (inputText.value.trim() === '') {
+        outputText.value = '';
+        counts(outputCounts, '');
+        return;
+      }
+      try {
+        var result = ToolCore.convert(inputText.value, inputFormat.value, outputFormat.value, {
+          csvHeader: csvHeader.checked
+        });
+        outputText.value = result.text;
+        var messages = [];
+        if (inputFormat.value === 'auto') {
+          messages.push('Detected input format: ' + result.inputFormat.toUpperCase() + '.');
+        }
+        messages = messages.concat(result.notes);
+        if (messages.length) {
+          notesBox.textContent = messages.join('\n');
+          notesBox.style.display = 'block';
+        }
+      } catch (e) {
+        outputText.value = '';
+        showError(e.message);
+      }
+      counts(outputCounts, outputText.value);
+    }
+
+    function copyText(text, button) {
+      function done() {
+        var original = button.textContent;
+        button.textContent = 'Copied ✓';
+        setTimeout(function () { button.textContent = original; }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () {
+          showError('Copying was blocked by the browser. Select the text and copy it manually.');
+        });
+      } else {
+        showError('Copying is not available in this browser. Select the text and copy it manually.');
+      }
+    }
+
+    document.getElementById('convert-btn').addEventListener('click', runConvert);
+    inputText.addEventListener('input', runConvert);
+    inputFormat.addEventListener('change', runConvert);
+    outputFormat.addEventListener('change', runConvert);
+    csvHeader.addEventListener('change', runConvert);
+
+    document.querySelectorAll('[data-sample]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var kind = btn.getAttribute('data-sample');
+        inputText.value = SAMPLES[kind];
+        inputFormat.value = kind;
+        outputFormat.value = kind === 'csv' ? 'json-pretty' : (kind === 'json' ? 'yaml' : 'json-pretty');
+        runConvert();
+      });
+    });
+
+    document.getElementById('swap-btn').addEventListener('click', function () {
+      if (outputText.value.trim() === '') {
+        showError('Nothing to swap yet — convert something first.');
+        return;
+      }
+      var oldInputFormat = inputFormat.value;
+      inputText.value = outputText.value;
+      inputFormat.value = outputFormat.value.indexOf('json') === 0 ? 'json' : outputFormat.value;
+      if (oldInputFormat !== 'auto') {
+        outputFormat.value = oldInputFormat === 'json' ? 'json-pretty' : oldInputFormat;
+      }
+      runConvert();
+    });
+
+    document.getElementById('copy-btn').addEventListener('click', function () {
+      if (!outputText.value) { showError('Nothing to copy yet — convert something first.'); return; }
+      copyText(outputText.value, this);
+    });
+
+    document.getElementById('download-btn').addEventListener('click', function () {
+      if (!outputText.value) { showError('Nothing to download yet — convert something first.'); return; }
+      var meta = ToolCore.OUTPUT_META[outputFormat.value];
+      var blob = new Blob([outputText.value], { type: meta.mime + ';charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'converted.' + meta.ext;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    });
+
+    document.getElementById('clear-btn').addEventListener('click', function () {
+      inputText.value = '';
+      runConvert();
+      inputText.focus();
+    });
+
+    document.getElementById('file-input').addEventListener('change', function () {
+      var file = this.files && this.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        inputText.value = String(reader.result || '');
+        var name = file.name.toLowerCase();
+        if (/\.json$/.test(name)) inputFormat.value = 'json';
+        else if (/\.(yaml|yml)$/.test(name)) inputFormat.value = 'yaml';
+        else if (/\.(csv|tsv)$/.test(name)) inputFormat.value = 'csv';
+        runConvert();
+      };
+      reader.onerror = function () {
+        showError('That file could not be read. Try pasting its contents instead.');
+      };
+      reader.readAsText(file);
+    });
+
+    var embedCode = document.getElementById('embed-code');
+    embedCode.value =
+      '<iframe src="https://freeopensourcetools.com/json-yaml-csv-converter/" ' +
+      'title="Zero-Upload JSON / YAML / CSV Converter" width="100%" height="720" ' +
+      'style="border:1px solid #c9d6e2;border-radius:10px" loading="lazy"></iframe>\n' +
+      '<p>Tool by <a href="https://freeopensourcetools.com/json-yaml-csv-converter/">FreeOpenSourceTools.com</a></p>';
+
+    document.getElementById('copy-embed-btn').addEventListener('click', function () {
+      copyText(embedCode.value, this);
+    });
+
+    counts(inputCounts, '');
+    counts(outputCounts, '');
+  })();
+}
+</script>
+</body>
+</html>
